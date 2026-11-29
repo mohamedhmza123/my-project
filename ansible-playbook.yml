@@ -12,21 +12,21 @@
 
     - name: Pull image from Docker Hub
       ansible.builtin.command:
-        cmd: docker pull apache
+        cmd: docker pull {{ image_name }}
 
     - name: Remove old container
       ansible.builtin.command:
-        cmd: docker rm -f web-container
+        cmd: docker rm -f {{ container_name }}
       ignore_errors: true
 
     - name: Run new container
       ansible.builtin.command:
         cmd: >
           docker run -d
-          --name web-container
+          --name {{ container_name }}
           --restart always
           -p 8000:80
-          comingsoon-page
+          {{ image_name }}
 
     - name: Verify running container
       ansible.builtin.command:
