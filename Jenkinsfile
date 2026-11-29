@@ -1,62 +1,84 @@
+
 pipeline {
     agent any
-    
-    environment{
-        DOCKERHUB_CREDENTIALS = credentials('dockerhub')
-         GITHUB_CREDENTIALS = credentials('github')
-   }
+
+    environment {
+        DOCKER_IMAGE = 'mohamedhmza123/comingsoon-page:latest'
+    }
 
     stages {
-        // Stage 1: Pull the latest code from GitHub
-         stage('docker login'){
-           steps{
-                 script{
-                   
-                       
-                         sh 'echo docker login -u $DOCKERHUB_CREDENTIALS_USR | $DOCKERHUB_CREDENTIALS_PSW --password-stdin'
-                 }
-             }
-         }
-             stage('github login'){
-             steps{
-                 script{
-                   
-                       
-                         sh 'echo docker login -u $GITHUB_CREDENTIALS_USR | $GITHUB_CREDENTIALS_PSW --password-stdin'
-                 }
-             }
+
+        stage('Docker Login') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login \
+                        -u "$DOCKER_USER" --password-stdin
+                    '''
+                }
+            }
         }
+
         stage('Checkout Code') {
             steps {
-                   git branch: 'main',
-            url: 'https://github.com/mohamedhmza123/my-project.git'
-                checkout scm
+                git branch: 'main',
+                    url: 'https://github.com/mohamedhmza123/my-project.git'
             }
         }
 
-        // Stage 2: Test / Validate the Ansible Playbook syntax
-        stage('Test Playbook') {
+        stage('Build Image') {
             steps {
-                echo 'Running Ansible syntax check...'
-                sh 'ansible-playbook -i inventory docker-install.yml --syntax-check'
+                sh '''
+                    docker build -t $DOCKER_IMAGE .
+                '''
             }
         }
 
-        // Stage 3: Deploy to Host using Ansible
-        stage('Deploy to Host') {
+        stage('Push Image') {
             steps {
-                echo 'Executing Ansible deployment playbook...'
-                sh 'ansible-playbook -i inventory docker-install.yml'
+                sh '''
+                    docker push $DOCKER_IMAGE
+                '''
+            }
+        }
+
+        stage('Test Ansible') {
+            steps {
+                sh '''
+                    ansible-playbook -i inventory \
+                    docker-install.yml --syntax-check
+                '''
+            }
+        }
+
+        stage('Deploy to Two Hosts') {
+            steps {
+                sh '''
+                    ansible-playbook -i inventory \
+                    docker-install.yml
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'Pipeline completed successfully! The container has been built and deployed.'
+            echo 'Successfully deployed to both hosts!'
         }
+
         failure {
-            echo 'Pipeline failed. Please check the logs for errors.'
+            echo 'Pipeline failed. Check the console output.'
+        }
+
+        always {
+            sh 'docker logout || true'
         }
     }
-    }
+}
+
