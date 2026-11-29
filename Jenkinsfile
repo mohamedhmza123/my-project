@@ -52,7 +52,7 @@ pipeline {
             steps {
                 sh '''
                     ansible-playbook -i inventory \
-                    docker-install.yml --syntax-check
+                    ansible-playbook.yml --syntax-check
                 '''
             }
         }
