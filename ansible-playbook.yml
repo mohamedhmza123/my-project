@@ -1,6 +1,6 @@
 ---
 - name: "Build a container with ansible"
-  hosts: all
+  hosts: docker_servers
   tasks:
     - name: stop current running container
       command: docker stop web-container
